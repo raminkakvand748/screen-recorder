@@ -13,7 +13,6 @@ A lightweight Windows desktop screen recorder built with Python. Capture one or 
 - **Pause and resume** without creating separate clips.
 - **Microphone echo cancellation (AEC)** using WebRTC Audio Processing. Enabled by default; configurable in the application.
 - **Live preview** of the selected display. Preview is hidden automatically while recording.
-- **Quality presets:** 1080p, 720p, and 480p.
 - **Output formats:** MP4 (H.264), MKV, MOV, AVI, TS, FLV, WEBM (VP9), and WMV.
 - **Optional post-recording compression** to reduce output file size.
 - **Recording status feedback** for recording, paused, finalizing, saving, compressing, and failures.
