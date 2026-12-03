@@ -1,38 +1,24 @@
 # Screen Recorder
 
-A lightweight screen recorder for Windows, written in Python. It
-provides full-screen capture, timestamp-based audio/video
-synchronization, pause/resume without splitting the recording,
-multi-monitor support, live preview, and FFmpeg-encoded output.
+A lightweight Windows desktop screen recorder built with Python. Capture one or more displays with synchronized microphone and system audio, pause and resume without splitting the recording, preview the selected display, and export to multiple video formats.
 
 **No watermarks. No time limits.**
 
 ## Features
 
--   **Improved timestamp-based audio/video synchronization:** microphone
-    and system-audio chunks are reconstructed in continuous groups to
-    reduce audio artifacts caused by callback timestamp variations.
-    Paused intervals are excluded from the final timeline.
--   **DXcam-based screen capture:** efficient DXGI frame capture with
-    timestamped frames and a constant 30 FPS output timeline.
--   **Flexible audio recording:** microphone, system audio via WASAPI
-    (no Stereo Mix required), or both.
--   **Multi-monitor support:** choose which display to record and
-    preview.
--   **Pause / Resume** without splitting the output file.
--   **Recording status indicator:** see when the app is Ready,
-    Recording, Paused, Finalizing, Saving, Compressing, Saved, or when
-    saving fails.
--   **Live preview** that can be toggled and is hidden automatically
-    during recording.
--   **Quality presets:** 1080p, 720p, and 480p.
--   **Multiple output formats:** MP4 (H.264), MKV, MOV, AVI (MPEG-4),
-    TS, FLV, WEBM (VP9), and WMV.
--   **Optional extra compression** to reduce the final file size.
--   **Crash-aware cleanup and error handling** for temporary files and
-    background recording tasks.
--   **Audio failure handling:** Detect microphone and system-audio failures separately. Successfully captured audio can still be saved when        another selected source fails, and video-only saving remains possible.
--   **Save failure recovery:** When recording or final saving fails, choose whether to keep or delete the temporary recording files.
+- **DXcam screen capture** using DXGI, with timestamped frames and a constant 30 FPS output timeline.
+- **Multi-monitor support** with display selection.
+- **Microphone recording**, **system audio recording** through Windows WASAPI loopback, or both.
+- **Timestamp-based audio/video synchronization**. Paused time is excluded from the final timeline.
+- **Pause and resume** without creating separate clips.
+- **Microphone echo cancellation (AEC)** using WebRTC Audio Processing. Enabled by default; configurable in the application.
+- **Live preview** of the selected display. Preview is hidden automatically while recording.
+- **Quality presets:** 1080p, 720p, and 480p.
+- **Output formats:** MP4 (H.264), MKV, MOV, AVI, TS, FLV, WEBM (VP9), and WMV.
+- **Optional post-recording compression** to reduce output file size.
+- **Recording status feedback** for recording, paused, finalizing, saving, compressing, and failures.
+- **Failure handling and cleanup** for recording workers, FFmpeg processes, and temporary files.
+- **Windows power protection** while recording to prevent automatic display-off and system sleep
 
 ## Download (Recommended)
 
@@ -66,10 +52,10 @@ source code instead of using the prepared standalone package.
 
 ### Requirements
 
--   Windows 10 or Windows 11
--   Python 3.10 or newer
--   FFmpeg on `PATH`, or `ffmpeg.exe` placed next to the script
--   The Python packages listed in `requirements.txt`
+- Windows 10 or Windows 11 (64-bit recommended)
+- Python 3.13 x64 is the release build/test environment
+- FFmpeg executable (`ffmpeg.exe`) beside `screen_recorder.py` or available on `PATH`
+- Python packages listed in `requirements.txt`
 
 ### Installation
 
@@ -80,6 +66,8 @@ folder, and run:
 pip install -r requirements.txt
 python screen_recorder.py
 ```
+
+Place `ffmpeg.exe` in the project root, next to `screen_recorder.py`, or ensure `ffmpeg` is available on `PATH`.
 
 ## Building the Standalone Package
 
@@ -96,17 +84,42 @@ pip install nuitka
 Build command (adjust the FFmpeg path if needed):
 
 ``` bash
-python -m nuitka --standalone --enable-plugin=tk-inter --windows-console-mode=disable --include-package=comtypes --include-package=soundcard --include-package=dxcam --include-package=sounddevice --include-package=cffi --include-module=_cffi_backend --include-package-data=soundcard --include-data-files="C:\path\to\ffmpeg.exe=ffmpeg.exe" screen_recorder.py
+nuitka ^
+  --mode=standalone ^
+  --windows-icon-from-ico=icon.ico
+  --enable-plugin=tk-inter ^
+  --enable-plugin=numpy ^
+  --windows-console-mode=disable ^
+  --output-dir=build ^
+  --output-filename=Screen_Recorder.exe ^
+  --include-package=dxcam ^
+  --include-package=winrt ^
+  --include-package=soundcard ^
+  --include-package=comtypes ^
+  --include-package=pywebrtc_audio ^
+  --include-package=cffi ^
+  --include-package=PIL ^
+  --include-package=mss ^
+  --include-package=cv2 ^
+  --include-package=_sounddevice_data ^
+  --include-module=sounddevice ^
+  --include-module=_cffi_backend ^
+  --include-package-data=dxcam ^
+  --include-package-data=winrt ^
+  --include-package-data=soundcard ^
+  --include-package-data=pywebrtc_audio ^
+  --include-package-data=PIL ^
+  --include-data-dir="C:\Users\User\AppData\Local\Programs\Python\Python313\Lib\site-packages\_sounddevice_data\portaudio-binaries=_sounddevice_data/portaudio-binaries" ^
+  --include-data-files="path\to\your\ffmpeg.exe=ffmpeg.exe" ^
+  Screen_Recorder.py
 ```
+## Troubleshooting
 
-Nuitka creates a `.dist` directory containing the executable and its
-supporting files. For distribution, package the entire directory (for
-example, as a ZIP archive) and upload that archive to the GitHub
-Release. Users should extract the archive and run the executable from
-inside the extracted `.dist` folder. Do not distribute only the `.exe`.
-
-Before publishing a release, test the extracted package on a Windows
-machine that does not have the project's Python dependencies installed.
+- **FFmpeg not found:** put `ffmpeg.exe` beside the application executable or add FFmpeg to `PATH`.
+- **No system audio:** check the selected Windows output device and ensure audio is actually playing through it.
+- **No microphone audio:** check Windows microphone privacy permissions, the selected input device, and its availability in Windows Sound settings.
+- **Display capture unavailable:** update the graphics driver and confirm the selected monitor is active.
+- **Antivirus warning:** Nuitka-built executables can be unfamiliar to heuristic scanners. Only run builds downloaded from the project's official Releases page.
 
 ## AI Assistance
 
@@ -114,8 +127,16 @@ AI tools were used to assist with selected debugging, code review,
 and documentation tasks. All final changes were reviewed and tested
 by the author.
 
-## Third-Party Software
-This application bundles FFmpeg. For licensing information, please see [LICENSES.md](LICENSES.md).
+## Third-party software and licensing
 
-## License
-See [LICENSE](LICENSE).
+- This project's source code is licensed under the MIT License (see `LICENSE`).
+- FFmpeg is distributed separately as `ffmpeg.exe`. Its applicable license depends on the exact FFmpeg build and enabled codecs. The project's current bundled build includes `libx264` and is GPLv3; include the corresponding GPLv3 license and source-offer/source-compliance information with the release.
+- `pywebrtc-audio` is licensed under Apache-2.0. See its upstream project for the license and notices.
+- Other dependencies retain their respective upstream licenses. See their project pages and package metadata.
+
+## Project
+
+- Repository: https://github.com/raminkakvand748/screen-recorder
+- Issues: https://github.com/raminkakvand748/screen-recorder/issues
+- Releases: https://github.com/raminkakvand748/screen-recorder/releases
+
