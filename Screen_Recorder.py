@@ -44,29 +44,17 @@ Thread safety:
 
 import sys, traceback
 import cv2
-print("-> cv2", flush=True)
 import mss
-print("-> mss", flush=True) 
 import numpy as np
-print("-> numpy", flush=True) 
 import threading
-print("-> threading", flush=True)
 import queue
-print("-> queue", flush=True)
 import time
-print("-> time", flush=True)
 import sounddevice
-print("-> sounddevice", flush=True)
 import soundcard as sc
-print("-> soundcard", flush=True)
 import wave
-print("-> wave", flush=True)
 import subprocess
-print("-> subprocess", flush=True)
 from pywebrtc_audio import AudioProcessor
-print("-> audioProcessor", flush=True)
 import warnings
-print("->warnings", flush=True)
 import ctypes
 import os
 import re
@@ -266,21 +254,12 @@ class AudioChunkSpool:
                 audio_failed.set()
 
                 if not self._overflow_reported:
-                    print(
-                        f"{self.label} audio disk queue is full. "
-                        "Some audio chunks may be lost.",
-                        flush=True
-                    )
                     self._overflow_reported = True
 
                 return False
 
             except Exception as e:
                 audio_failed.set()
-                print(
-                    f"{self.label} audio queue error: {e}",
-                    flush=True
-                )
                 return False
 
     def _writer(self):
@@ -311,10 +290,6 @@ class AudioChunkSpool:
             self._error = e
             audio_failed.set()
 
-            print(
-                f"{self.label} audio disk writer failed: {e}",
-                flush=True
-            )
 
         finally:
             try:
@@ -324,10 +299,6 @@ class AudioChunkSpool:
                 self._error = self._error or e
                 audio_failed.set()
 
-                print(
-                    f"{self.label} audio file close failed: {e}",
-                    flush=True
-                )
 
     def close(self, timeout=10.0):
         """Stop the writer after all queued chunks have been written."""
@@ -363,10 +334,6 @@ class AudioChunkSpool:
 
         if self._thread.is_alive():
             audio_failed.set()
-            print(
-                f"{self.label} audio disk writer did not stop.",
-                flush=True
-            )
             return False
 
         return self._error is None
@@ -383,10 +350,6 @@ class AudioChunkSpool:
             return True
 
         except OSError as e:
-            print(
-                f"{self.label} audio temporary-file cleanup failed: {e}",
-                flush=True
-            )
             return False
 
 # --------------------------------------------------------------------------
@@ -395,13 +358,7 @@ class AudioChunkSpool:
 import dxcam
 from PIL import Image, ImageTk
 
-print("DXcam version:", getattr(dxcam, "__version__", "not exposed"))
-print("DXcam outputs at startup:")
 
-try:
-    print(dxcam.output_info(), flush=True)
-except Exception as e:
-    print(f"Could not read DXcam outputs: {e}", flush=True)
 
 preview_enabled     = threading.Event()
 preview_thread      = None
@@ -448,10 +405,6 @@ def preview_loop():
                     monitor_entries = _list_monitors()
 
                 except Exception as e:
-                    print(
-                        f"Preview: monitor enumeration failed: {e}",
-                        flush=True
-                    )
                     last_monitor_check = now
                     time.sleep(0.1)
                     continue
@@ -494,10 +447,6 @@ def preview_loop():
                     with preview_frame_lock:
                         preview_frame = None
 
-                    print(
-                        "Preview: monitor configuration changed.",
-                        flush=True
-                    )
 
                 if not connected_indices:
                     with preview_frame_lock:
@@ -516,11 +465,6 @@ def preview_loop():
 
                     active_monitor_idx = None
 
-                    print(
-                        f"Preview: monitor {old_index} disconnected. "
-                        f"Switching to monitor {selected_monitor_idx}.",
-                        flush=True
-                    )
 
                     with preview_frame_lock:
                         preview_frame = None
@@ -545,10 +489,6 @@ def preview_loop():
                 screenshot = sct.grab(monitor_info)
 
             except Exception as e:
-                print(
-                    f"Preview: capture temporarily unavailable: {e}",
-                    flush=True
-                )
 
                 # Recheck the monitor configuration immediately.
                 last_monitor_check = 0.0
@@ -582,17 +522,11 @@ def preview_loop():
                 preview_frame = small
 
             if active_monitor_idx != current_monitor_idx:
-                print(
-                    f"Preview: capturing monitor {current_monitor_idx} "
-                    "using MSS.",
-                    flush=True
-                )
                 active_monitor_idx = current_monitor_idx
 
             time.sleep(1.0 / 30.0)
 
     except Exception as e:
-        print(f"Preview failed: {e}", flush=True)
         preview_enabled.clear()
 
         ui_post(lambda: (
@@ -728,11 +662,6 @@ def _get_dxcam_target_for_monitor(monitor_info):
 
     if len(matches) == 1:
         device_idx, output_idx = matches[0]
-        print(
-            "Selected monitor matched to "
-            f"DXcam Device[{device_idx}] Output[{output_idx}].",
-            flush=True
-        )
         return device_idx, output_idx
 
     if len(matches) > 1:
@@ -770,11 +699,6 @@ def _get_preview_camera(device_idx, output_idx):
                     backend="winrt",
                 )
             except Exception as e:
-                print(
-                    "dxcam: failed to create camera for "
-                    f"Device[{camera_key[0]}] Output[{camera_key[1]}]: {e}",
-                    flush=True
-                )
                 return None
 
         return preview_cameras[camera_key]
@@ -789,18 +713,9 @@ def _refresh_dxcam_inventory():
     global _session_cleanup_incomplete
 
     if recording or recording_finishing:
-        print(
-            "DXcam refresh skipped: recording is active.",
-            flush=True
-        )
         return False
 
     if _session_cleanup_incomplete:
-        print(
-            "DXcam refresh skipped: previous cleanup was incomplete. "
-            "Restart required.",
-            flush=True
-        )
         return False
 
     with preview_camera_lock:
@@ -817,14 +732,6 @@ def _refresh_dxcam_inventory():
             except Exception as e:
                 _session_cleanup_incomplete = True
 
-                print(
-                    f"DXcam camera release failed: {e}",
-                    flush=True
-                )
-                print(
-                    "DXcam refresh aborted. Restart required.",
-                    flush=True
-                )
                 return False
 
         preview_cameras.clear()
@@ -838,14 +745,8 @@ def _refresh_dxcam_inventory():
             output_details = dxcam.output_info()
 
         except Exception as e:
-            print(
-                f"DXcam inventory refresh failed: {e}",
-                flush=True
-            )
             return False
 
-    print("DXcam outputs after re-enumeration:", flush=True)
-    print(output_details, flush=True)
 
     return True
    
@@ -871,15 +772,7 @@ def _cleanup_temps():
             reason = "a recording session is still active"
 
         for d in list(_tempdirs):
-            print(
-                RED
-                + "Leaving temporary files untouched because "
-                + reason
-                + ": "
-                + d
-                + RESET,
-                flush=True
-            )
+            pass
 
         return
 
@@ -892,12 +785,7 @@ def _cleanup_temps():
             pass
 
         except Exception as e:
-            print(
-                RED
-                + f"Could not remove temporary directory at exit: {e}"
-                + RESET,
-                flush=True
-            )
+            pass
 
     # Retry cleanup of incomplete output files.
     for path in list(_partial_files):
@@ -908,13 +796,7 @@ def _cleanup_temps():
             pass
 
         except Exception as e:
-            print(
-                RED
-                + f"Could not remove incomplete staging file at exit: "
-                  f"{path}: {e}"
-                + RESET,
-                flush=True
-            )
+            pass
 
         if not os.path.exists(path):
             _partial_files.remove(path)
@@ -936,34 +818,15 @@ def _remove_tempdir(tmpdir):
         if tmpdir in _tempdirs:
             _tempdirs.remove(tmpdir)
 
-        print(
-            RED
-            + "Temporary files preserved because cleanup is incomplete: "
-            + tmpdir
-            + RESET,
-            flush=True
-        )
         return False
 
     try:
         shutil.rmtree(tmpdir)
 
     except Exception as e:
-        print(
-            RED
-            + f"Temporary directory cleanup failed: {e}"
-            + RESET,
-            flush=True
-        )
         return False
 
     if os.path.exists(tmpdir):
-        print(
-            RED
-            + f"Temporary directory still exists after cleanup: {tmpdir}"
-            + RESET,
-            flush=True
-        )
         return False
 
     if tmpdir in _tempdirs:
@@ -1001,7 +864,6 @@ def _log_chunk_timing(label, chunks):
     """Report timestamp gaps, excluding intentional recording pauses."""
 
     if chunks is None:
-        print(f"{label}: no chunks available.")
         return
 
     is_spool = isinstance(chunks, AudioChunkSpool)
@@ -1012,7 +874,6 @@ def _log_chunk_timing(label, chunks):
         ordered = sorted(chunks, key=lambda item: item[0])
 
     if len(ordered) < 2:
-        print(f"{label}: not enough chunks for timing analysis.")
         return
 
     pauses = _snapshot_pause_intervals()
@@ -1049,26 +910,11 @@ def _log_chunk_timing(label, chunks):
         gaps_ms.append(gap_ms)
 
     if not gaps_ms:
-        print(f"{label}: no continuous chunk transitions to analyze.")
         return
 
     gaps_ms = np.asarray(gaps_ms)
     absolute_gaps = np.abs(gaps_ms)
 
-    print(
-        f"{label} chunk timing: "
-        f"chunks={len(ordered)}, "
-        f"median={np.median(gaps_ms):+.3f} ms, "
-        f"mean={np.mean(gaps_ms):+.3f} ms, "
-        f"total_gap={np.sum(gaps_ms):+.3f} ms, "
-        f"p95_abs={np.percentile(absolute_gaps, 95):.3f} ms, "
-        f"min={np.min(gaps_ms):+.3f} ms, "
-        f"max={np.max(gaps_ms):+.3f} ms, "
-        f">5ms={np.count_nonzero(absolute_gaps > 5)}, "
-        f">20ms={np.count_nonzero(absolute_gaps > 20)}, "
-        f">50ms={np.count_nonzero(absolute_gaps > 50)}, "
-        f"pause_transitions={pause_transitions}"
-    )
 
 def _assemble_timed_audio(chunks, epoch, pauses, storage_dir):
     """
@@ -1462,19 +1308,19 @@ def _release_aligned_audio(audio):
     try:
         audio.flush()
     except Exception as e:
-        print(f"Audio mapping flush warning: {e}", flush=True)
+        pass
 
     try:
         if mmap_handle is not None:
             mmap_handle.close()
     except Exception as e:
-        print(f"Audio mapping close warning: {e}", flush=True)
+        pass
 
     if backing_path and os.path.isfile(backing_path):
         try:
             os.remove(backing_path)
         except OSError as e:
-            print(f"Audio temporary-file cleanup warning: {e}", flush=True)
+            pass
 
 def _pad_audio_to_samples(audio, target_samples, storage_dir):
     """Return audio padded with digital silence to target_samples (disk-backed)."""
@@ -1586,10 +1432,6 @@ def capture():
                     # A temporary Windows enumeration failure does not
                     # prove that the monitor has been disconnected.
                     if now - last_monitor_error_log >= 5.0:
-                        print(
-                            f"Recording: monitor check failed: {e}",
-                            flush=True
-                        )
                         last_monitor_error_log = now
 
                 else:
@@ -1606,11 +1448,6 @@ def capture():
                     if not selected_monitor_connected:
                         monitor_lost_event.set()
 
-                        print(
-                            f"Recording monitor {selected_monitor_idx} "
-                            "disconnected. Stopping recording.",
-                            flush=True
-                        )
 
                         # Pause audio and the recording timeline immediately.
                         # Do this here, not after the warning dialog is dismissed.
@@ -1716,7 +1553,6 @@ def capture():
                 )
 
     except Exception as e:
-        print(RED + f"Capture failed: {e}" + RESET)
         capture_failed.set()
         stop_event.set()
 
@@ -1728,19 +1564,11 @@ def capture():
                 camera.stop()
 
             except Exception as e:
-                print(f"DXcam stop warning: {e}", flush=True)
 
                 # The internal DXcam thread may still be running.
                 # Do not allow this camera instance to be reused.
                 _session_cleanup_incomplete = True
 
-                print(
-                    RED +
-                    "DXcam cleanup incomplete. Restart required "
-                    "before another recording." +
-                    RESET,
-                    flush=True
-                )
 
         if recording_epoch is not None:
             capture_duration = _active_time_from_perf(
@@ -1798,10 +1626,6 @@ def encode(proc):
                 next_output_time += output_interval
 
     except Exception as e:
-        print(
-            RED + f"FFmpeg pipe broke; stopping: {e}" + RESET,
-            flush=True
-        )
         encoder_failed.set()
         stop_event.set()
 
@@ -1819,14 +1643,9 @@ def _audio_callback(indata, frame_count, time_info, status, target):
     global mic_clock_offset
 
     if status:
-        print(status)
 
         if getattr(status, "input_overflow", False):
             mic_audio_interrupted.set()
-            print(
-                "Microphone input overflow: a short silent gap may appear.",
-                flush=True
-            )
 
     if stop_event.is_set() or not capture_ready.is_set():
         return
@@ -1892,7 +1711,6 @@ def _scan_microphones():
         devices = list(sounddevice.query_devices())
         hostapis = list(sounddevice.query_hostapis())
     except Exception as e:
-        print(f"Microphone enumeration failed: {e}", flush=True)
         return [], None
 
     # Find the current global default input, if available.
@@ -2092,10 +1910,6 @@ def _get_native_microphone_signature():
     except Exception as e:
         now = time.monotonic()
         if now - _last_microphone_enumeration_error >= 5.0:
-            print(
-                f"Windows microphone enumeration failed: {e}",
-                flush=True
-            )
             _last_microphone_enumeration_error = now
         return None
 
@@ -2121,10 +1935,6 @@ def _refresh_portaudio_device_list(allow_active_recording=False):
     initialized_count = getattr(sounddevice, "_initialized", None)
 
     if initialized_count is None:
-        print(
-            "Cannot refresh PortAudio: initialization state unavailable.",
-            flush=True
-        )
         return False
 
     target_count = max(1, int(initialized_count))
@@ -2138,14 +1948,9 @@ def _refresh_portaudio_device_list(allow_active_recording=False):
         for _ in range(target_count):
             sounddevice._initialize()
 
-        print("PortAudio device inventory refreshed.", flush=True)
         return True
 
     except Exception as e:
-        print(
-            f"PortAudio device refresh failed: {e}",
-            flush=True
-        )
 
         # Try to restore the original initialized state.
         try:
@@ -2158,10 +1963,7 @@ def _refresh_portaudio_device_list(allow_active_recording=False):
                 current_count = int(sounddevice._initialized)
 
         except Exception as recovery_error:
-            print(
-                f"PortAudio recovery failed: {recovery_error}",
-                flush=True
-            )
+            pass
 
         return False
 
@@ -2230,10 +2032,6 @@ def _find_replacement_default_speaker(previous_speaker_id):
             # Device enumeration can temporarily fail during unplugging.
             same_id_candidate_since = None
             if not enumeration_error_reported:
-                print(
-                    f"WASAPI device re-enumeration failed: {e}",
-                    flush=True
-                )
                 enumeration_error_reported = True
 
         remaining = deadline - time.monotonic()
@@ -2262,12 +2060,6 @@ def _release_wasapi_recorder_handles(recorder):
     except Exception as e:
         _session_cleanup_incomplete = True
 
-        print(
-            RED
-            + f"Could not access SoundCard COM cleanup: {e}"
-            + RESET,
-            flush=True
-        )
 
         return False
 
@@ -2288,23 +2080,10 @@ def _release_wasapi_recorder_handles(recorder):
         except Exception as e:
             cleanup_ok = False
 
-            print(
-                RED
-                + f"WASAPI COM release failed ({attribute}): {e}"
-                + RESET,
-                flush=True
-            )
 
     if not cleanup_ok:
         _session_cleanup_incomplete = True
 
-        print(
-            RED
-            + "WASAPI COM cleanup incomplete. Restart required "
-              "before another recording."
-            + RESET,
-            flush=True
-        )
 
     return cleanup_ok
 
@@ -2363,18 +2142,11 @@ def _capture_system_audio_from_speaker(speaker, spool):
                 if "data discontinuity in recording" in warning_text.lower():
                     discontinuity = True
                 else:
-                    print(
-                        f"WASAPI warning: {warning_text}",
-                        flush=True
-                    )
+                    pass
 
             if discontinuity:
                 system_audio_discontinuity.set()
 
-                print(
-                    "WASAPI reported a system-audio data discontinuity.",
-                    flush=True
-                )
 
             if data is None or len(data) == 0:
                 continue
@@ -2423,12 +2195,6 @@ def _capture_system_audio_from_speaker(speaker, spool):
                 recorder.__exit__(None, None, None)
 
             except Exception as cleanup_error:
-                print(
-                    RED
-                    + f"WASAPI recorder close warning: {cleanup_error}"
-                    + RESET,
-                    flush=True
-                )
 
                 # Do not overwrite an earlier record() exception.
                 if primary_error is None:
@@ -2465,10 +2231,6 @@ def _record_system_audio_thread(spool):
 
         while not stop_event.is_set():
 
-            print(
-                f"System audio output device: {speaker.name}",
-                flush=True
-            )
 
             try:
                 _capture_system_audio_from_speaker(speaker, spool)
@@ -2484,43 +2246,19 @@ def _record_system_audio_thread(spool):
 
                 system_audio_interrupted.set()
 
-                print(
-                    RED
-                    + "WASAPI playback endpoint was invalidated. "
-                      "Checking for a new default output device..."
-                    + RESET,
-                    flush=True
-                )
 
                 replacement = _find_replacement_default_speaker(
                     speaker.id
                 )
 
                 if replacement is None:
-                    print(
-                        RED
-                        + "No replacement default playback device became "
-                          "available. System-audio capture is stopping; "
-                          "microphone and video recording will continue."
-                        + RESET,
-                        flush=True
-                    )
 
                     return
 
                 speaker = replacement
 
-                print(
-                    "Reconnected system audio to: "
-                    f"{speaker.name}",
-                    flush=True
-                )
 
     except Exception as e:
-        print(
-            RED + f"WASAPI Loopback failed unexpectedly: {e}" + RESET,
-            flush=True
-        )
 
         traceback.print_exc()
         audio_failed.set()
@@ -2533,10 +2271,7 @@ def _record_system_audio_thread(spool):
             try:
                 ctypes.windll.ole32.CoUninitialize()
             except Exception as e:
-                print(
-                    RED + f"WASAPI COM shutdown warning: {e}" + RESET,
-                    flush=True
-                )
+                pass
 
 def _write_mixed_audio_wav(path, mic, loop, use_aec=False):
     """Optionally AEC-process the microphone, then mix both audio sources."""
@@ -2558,13 +2293,9 @@ def _write_mixed_audio_wav(path, mic, loop, use_aec=False):
                 stream_delay_ms=0,
             )
         except Exception as e:
-            print(
-                RED + f"WebRTC AEC initialization failed: {e}. "
-                "Using raw microphone." + RESET,
-                flush=True
-            )
+            pass
     else:
-        print("AEC disabled; using the original microphone signal.", flush=True)
+        pass
 
     def write_chunks(processor):
         aec_error = None
@@ -2645,10 +2376,6 @@ def _write_mixed_audio_wav(path, mic, loop, use_aec=False):
         aec_error = write_chunks(aec)
 
         if aec_error is not None:
-            print(
-                RED + f"WebRTC AEC failed: {aec_error}. "
-                "Using raw microphone." + RESET
-            )
 
             # Rewrite the partial file using the original microphone.
             write_chunks(None)
@@ -2763,11 +2490,7 @@ def _open_microphone_stream(
             continue
 
     if rejected_rates:
-        print(
-            "Microphone sample-rate candidates rejected: "
-            + "; ".join(rejected_rates),
-            flush=True
-        )
+        pass
 
     if selected_rate is None:
         raise RuntimeError(
@@ -2821,18 +2544,6 @@ def _open_microphone_stream(
     if device_key is not None:
         _microphone_sample_rates[device_key] = SAMPLE_RATE
 
-    print(
-        f"Microphone input device: {device_info['name']}",
-        flush=True
-    )
-    print(
-        f"Microphone sample rate selected: {SAMPLE_RATE} Hz",
-        flush=True
-    )
-    print(
-        f"Microphone clock calibrated: {mic_clock_offset:.6f}s",
-        flush=True
-    )
 
     return stream
 
@@ -2850,13 +2561,12 @@ def _close_microphone_stream(stream):
         if stream.active:
             stream.stop()
     except Exception as e:
-        print(f"Microphone stream stop warning: {e}", flush=True)
+        pass
 
     try:
         stream.close()
         return True
     except Exception as e:
-        print(f"Microphone stream close warning: {e}", flush=True)
         return False
 
 
@@ -2982,7 +2692,6 @@ def record_audio(path):
     mic_inventory_retry_at = None
     system_thread = None
 
-    print(RED + "recording..." + RESET)
 
     # 1. Create a microphone spool even if the selected endpoint is currently
     # absent. This lets us preserve silence and resume the same device later.
@@ -2998,22 +2707,11 @@ def record_audio(path):
             _active_mic_spool = mic_spool
 
             if mic_device_key is None:
-                print(
-                    "No microphone is selected. The microphone track will "
-                    "remain silent; no other input will be selected automatically.",
-                    flush=True
-                )
                 _post_microphone_status("No microphone selected")
             else:
                 mic_retry_index = mic_initial_index
 
                 if mic_retry_index is None:
-                    print(
-                        "Selected microphone is currently unavailable. "
-                        "Waiting for that same device; no fallback microphone "
-                        "will be selected.",
-                        flush=True
-                    )
                     _post_microphone_status("Microphone disconnected — waiting")
                     mic_audio_interrupted.set()
                 else:
@@ -3026,13 +2724,6 @@ def record_audio(path):
                         )
                         mic_retry_index = None
                     except Exception as e:
-                        print(
-                            RED
-                            + f"Microphone startup failed: {e}. "
-                              "Will retry the selected microphone."
-                            + RESET,
-                            flush=True
-                        )
                         _post_microphone_status("Reconnecting microphone...")
                         mic_audio_interrupted.set()
                         mic_next_retry_at = (
@@ -3041,10 +2732,6 @@ def record_audio(path):
                         )
 
         except Exception as e:
-            print(
-                RED + f"Microphone setup failed: {e}" + RESET,
-                flush=True
-            )
             audio_failed.set()
 
     # 2. Setup System Audio independently of the microphone lifecycle.
@@ -3068,12 +2755,10 @@ def record_audio(path):
             system_thread.start()
 
         except Exception as e:
-            print(RED + f"System audio startup failed: {e}" + RESET)
             audio_failed.set()
             system_thread = None
 
     if mic_spool is None and system_thread is None:
-        print(RED + "No usable audio device for the selected source." + RESET)
         audio_failed.set()
         audio_started.set()
         return
@@ -3081,7 +2766,6 @@ def record_audio(path):
     # Wait until WASAPI is actually initialized.
     if system_thread is not None:
         if not system_ready.wait(timeout=5.0):
-            print(RED + "WASAPI initialization timed out." + RESET)
             audio_failed.set()
 
     # All selected sources are initialized or in a recoverable waiting state.
@@ -3108,13 +2792,6 @@ def record_audio(path):
 
         if not close_ok:
             _session_cleanup_incomplete = True
-            print(
-                RED
-                + "Microphone stream could not be closed safely. "
-                  "Restart Screen Recorder before recording again."
-                + RESET,
-                flush=True
-            )
 
         return close_ok
 
@@ -3139,10 +2816,6 @@ def record_audio(path):
                 time.monotonic()
                 + MICROPHONE_RECONNECT_RETRY_SECONDS
             )
-            print(
-                "Microphone device-list refresh failed; will retry.",
-                flush=True
-            )
             _post_microphone_status("Reconnecting microphone...")
             return
 
@@ -3157,12 +2830,6 @@ def record_audio(path):
         if selected_entry is None:
             mic_retry_index = None
             mic_inventory_retry_at = None
-            print(
-                "Selected microphone disconnected or unavailable. "
-                "The microphone track will contain silence until the same "
-                "selected device returns.",
-                flush=True
-            )
             _post_microphone_status("Microphone disconnected — waiting")
             return
 
@@ -3181,10 +2848,6 @@ def record_audio(path):
                 required_rate=SAMPLE_RATE,
             )
             mic_inventory_retry_at = None
-            print(
-                f"Microphone reconnected: {selected_entry[1]}",
-                flush=True
-            )
             _post_microphone_status(restore=True)
             mic_retry_index = None
 
@@ -3193,13 +2856,6 @@ def record_audio(path):
             mic_next_retry_at = (
                 time.monotonic()
                 + MICROPHONE_RECONNECT_RETRY_SECONDS
-            )
-            print(
-                RED
-                + f"Could not reopen the selected microphone: {e}. "
-                  "Will retry without switching devices."
-                + RESET,
-                flush=True
             )
             _post_microphone_status("Reconnecting microphone...")
 
@@ -3259,17 +2915,9 @@ def record_audio(path):
                 mic_audio_interrupted.set()
 
                 if stream_inactive:
-                    print(
-                        "Microphone input stream became inactive. "
-                        "Attempting to recover the same selected device...",
-                        flush=True
-                    )
+                    pass
                 else:
-                    print(
-                        "Microphone endpoint configuration changed. "
-                        "Checking the selected device...",
-                        flush=True
-                    )
+                    pass
 
                 refresh_and_reopen_selected_mic()
 
@@ -3296,18 +2944,10 @@ def record_audio(path):
                         required_rate=SAMPLE_RATE,
                     )
                     mic_inventory_retry_at = None
-                    print(
-                        "Microphone input resumed on the selected device.",
-                        flush=True
-                    )
                     mic_retry_index = None
                 except Exception as e:
                     mic_next_retry_at = (
                         now + MICROPHONE_RECONNECT_RETRY_SECONDS
-                    )
-                    print(
-                        f"Microphone reconnect attempt failed: {e}",
-                        flush=True
                     )
                     _post_microphone_status("Reconnecting microphone...")
 
@@ -3319,23 +2959,13 @@ def record_audio(path):
             system_thread.join(timeout=5.0)
 
             if system_thread.is_alive():
-                print(RED + "WASAPI thread did not stop within 5 seconds." + RESET)
                 audio_failed.set()
 
                 _session_cleanup_incomplete = True
-                print(
-                    RED + "Restart Screen Recorder before recording again." + RESET
-                )
 
     # The capture thread defines the final active-video duration. Wait for its
     # final timestamp before padding the microphone track to that same length.
     if mic_spool is not None and not capture_finished.wait(timeout=10.0):
-        print(
-            RED
-            + "Capture completion was not confirmed before audio finalization."
-            + RESET,
-            flush=True
-        )
         audio_failed.set()
 
     # Finish writing all system audio chunks before reading the spool.
@@ -3348,21 +2978,8 @@ def record_audio(path):
             if loop_spool._thread.is_alive():
                 _session_cleanup_incomplete = True
 
-                print(
-                    RED
-                    + "System audio disk writer did not stop. "
-                      "Restart Screen Recorder before recording again."
-                    + RESET,
-                    flush=True
-                )
             else:
-                print(
-                    RED
-                    + "System audio disk writer encountered an error. "
-                      "Using the chunks that were written successfully."
-                    + RESET,
-                    flush=True
-                )
+                pass
 
     # Finish writing all microphone chunks before reading the spool.
     if mic_spool is not None:
@@ -3374,21 +2991,8 @@ def record_audio(path):
             if mic_spool._thread.is_alive():
                 _session_cleanup_incomplete = True
 
-                print(
-                    RED
-                    + "Microphone disk writer did not stop. "
-                      "Restart Screen Recorder before recording again."
-                    + RESET,
-                    flush=True
-                )
             else:
-                print(
-                    RED
-                    + "Microphone disk writer encountered an error. "
-                      "Using the chunks that were written successfully."
-                    + RESET,
-                    flush=True
-                )
+                pass
 
     # Snapshot the captured audio chunks.
     with audio_lock:
@@ -3406,18 +3010,10 @@ def record_audio(path):
         loop_frames.clear()
 
     if isinstance(mic_chunks, AudioChunkSpool):
-        print(
-            f"Microphone spool: {len(mic_chunks.chunks)} chunks, "
-            f"{os.path.getsize(mic_chunks.path)} bytes",
-            flush=True
-        )
+        pass
 
     if isinstance(loop_chunks, AudioChunkSpool):
-        print(
-            f"System audio spool: {len(loop_chunks.chunks)} chunks, "
-            f"{os.path.getsize(loop_chunks.path)} bytes",
-            flush=True
-        )
+        pass
 
     _log_chunk_timing("Microphone", mic_chunks)
     _log_chunk_timing("System audio", loop_chunks)
@@ -3466,28 +3062,17 @@ def record_audio(path):
     )
     del loop_chunks
 
-    print(
-        f"Aligned microphone: {len(mic) / SAMPLE_RATE:.2f}s, "
-        f"system audio: {len(loop) / SAMPLE_RATE:.2f}s"
-    )
 
     # Check actual captured samples before padding, so a fully silent
     # microphone still produces a warning instead of appearing healthy.
     if audio_mode in ("mic", "mic+system") and not mic_had_samples:
-        print(RED + "No microphone audio was captured." + RESET)
         audio_failed.set()
 
     if audio_mode in ("system", "mic+system") and len(loop) == 0:
 
         if system_audio_interrupted.is_set():
-            print(
-                RED
-                + "No system audio samples were available to save after "
-                  "the endpoint interruption."
-                + RESET
-            )
+            pass
         else:
-            print(RED + "No system audio was captured." + RESET)
             audio_failed.set()
 
     audio = None
@@ -3496,9 +3081,9 @@ def record_audio(path):
     try:
         if mic_had_samples and len(loop):
             if aec_final:
-                print("Removing echo from microphone...", flush=True)
+                pass
             else:
-                print("AEC disabled; mixing the original microphone and system audio.", flush=True)
+                pass
 
             saved_samples = _write_mixed_audio_wav(
                 path,
@@ -3524,7 +3109,6 @@ def record_audio(path):
             saved_samples = _write_single_source_audio_wav(path, audio)
 
         if saved_samples == 0:
-            print(RED + "No audio captured — skipping WAV write." + RESET)
 
             expected_system_only_interruption = (
                 audio_mode == "system"
@@ -3535,9 +3119,6 @@ def record_audio(path):
                 audio_failed.set()
             return
 
-        print(
-            RED + f"Saved {saved_samples / SAMPLE_RATE:.2f}s audio" + RESET
-        )
 
     finally:
         _release_aligned_audio(mic)
@@ -3571,18 +3152,11 @@ def audio_worker(path):
             if hr in (0, 1):
                 com_initialized = True
 
-                print(
-                    "Audio worker COM initialized (MTA).",
-                    flush=True
-                )
 
             elif hr == -2147417850:
                 # RPC_E_CHANGED_MODE: COM was already initialized
                 # on this thread using a different apartment model.
-                print(
-                    "Audio worker COM was already initialized.",
-                    flush=True
-                )
+                pass
 
             else:
                 raise RuntimeError(
@@ -3598,10 +3172,6 @@ def audio_worker(path):
         audio_failed.set()
         audio_started.set()
 
-        print(
-            RED + f"Audio recording failed unexpectedly: {e}" + RESET,
-            flush=True
-        )
 
         traceback.print_exc()
 
@@ -3628,13 +3198,6 @@ def audio_worker(path):
 
                 _session_cleanup_incomplete = True
 
-                print(
-                    RED
-                    + f"{spool.label} spool cleanup is incomplete. "
-                      "Restart Screen Recorder before another recording."
-                    + RESET,
-                    flush=True
-                )
 
             else:
                 spool.cleanup()
@@ -3644,16 +3207,9 @@ def audio_worker(path):
             try:
                 ole32.CoUninitialize()
 
-                print(
-                    "Audio worker COM released.",
-                    flush=True
-                )
 
             except Exception as e:
-                print(
-                    f"Audio worker COM cleanup warning: {e}",
-                    flush=True
-                )
+                pass
         
 # --------------------------------------------------------------------------
 # FFmpeg helpers
@@ -3715,11 +3271,6 @@ def detect_monitor():
             idx = 1
             selected_monitor_idx = idx
 
-            print(
-                "Selected monitor is unavailable. "
-                "Using the primary monitor instead.",
-                flush=True
-            )
 
             ui_post(_refresh_monitor_dropdown)
 
@@ -3846,10 +3397,9 @@ def ask_keep_temp_files(tmpdir, error):
     if result["keep"]:
         if tmpdir in _tempdirs:
             _tempdirs.remove(tmpdir)
-        print(RED + f"Temporary recording files kept at: {tmpdir}" + RESET)
     else:
         if _remove_tempdir(tmpdir):
-            print(RED + "Temporary recording files deleted." + RESET)
+            pass
 
 def _emergency_stop_session(proc, capture_thread, encode_thread, audio_thread):
     """Stop recording workers and FFmpeg after an unexpected session error."""
@@ -3984,10 +3534,9 @@ def session():
         try:
             _set_recording_power_state(True)
             power_request_active = True
-            print("Windows power protection enabled.")
 
         except Exception as e:
-            print(RED + f"Could not enable Windows power protection: {e}" + RESET)
+            pass
 
         monitor = detect_monitor()
 
@@ -3999,11 +3548,6 @@ def session():
             monitor
         )
 
-        print(
-            f"Recording resolution: {output_width}x{output_height} "
-            f"({quality_final})",
-            flush=True
-        )
 
         tmpdir     = tempfile.mkdtemp(prefix="screenrec_")
         _tempdirs.append(tmpdir)
@@ -4028,7 +3572,6 @@ def session():
         try:
             ffmpeg_path = find_ffmpeg()
         except FileNotFoundError as e:
-            print(RED + str(e) + RESET)
 
             _remove_tempdir(tmpdir)
 
@@ -4045,7 +3588,6 @@ def session():
                 creationflags=subprocess.CREATE_NO_WINDOW
             )
         except OSError as e:
-            print(RED + f"Could not start FFmpeg: {e}" + RESET)
             _remove_tempdir(tmpdir)
 
             ui_post(lambda err=e: messagebox.showerror(
@@ -4065,11 +3607,7 @@ def session():
         encode_thread.start()
 
         if not audio_started.wait(timeout=6.0):
-            print(
-                "Audio initialization is still pending; "
-                "video capture will continue.",
-                flush=True
-            )
+            pass
 
         stop_event.wait()
         stop_time = time.perf_counter()
@@ -4079,16 +3617,9 @@ def session():
             try:
                 _set_recording_power_state(False)
                 power_request_active = False
-                print("Windows power protection released.")
 
             except Exception as e:
-                print(
-                    RED
-                    + "Could not release Windows power protection "
-                    f"at stop; will retry during session cleanup: {e}"
-                    + RESET,
-                    flush=True
-                )
+                pass
 
         elapsed = stop_time - start_time
 
@@ -4138,13 +3669,6 @@ def session():
             and not capture_failed.is_set()
             and not encoder_failed.is_set()
         ):
-            print(
-                RED
-                + "Recording contained no video frames. "
-                  "Nothing can be saved."
-                + RESET,
-                flush=True
-            )
 
             _remove_tempdir(tmpdir)
 
@@ -4171,7 +3695,6 @@ def session():
 
             # An intentional discard must never ask to keep temporary files.
             if discard_requested:
-                print(RED + "Recording discarded after shutdown error." + RESET)
 
                 _remove_tempdir(tmpdir)
 
@@ -4185,7 +3708,6 @@ def session():
             else:
                 error = f"FFmpeg exited with code {rc}"
 
-            print(RED + error + RESET)
 
             ui_post(lambda: set_status("Save failed", "#ff7777"))
             ask_keep_temp_files(tmpdir, error)
@@ -4198,8 +3720,7 @@ def session():
 
         active = elapsed - paused_total
         if active > 0:
-            print(RED + f"Average capture FPS: {captured_frames / active:.2f} "
-                    f"(drops: {dropped_frames}, paused {paused_total:.1f}s)" + RESET)
+            pass
 
         if not save_requested:
 
@@ -4216,7 +3737,6 @@ def session():
             return
 
         ui_post(lambda: set_status("Saving...", "#e5b567"))
-        print(RED + "Saved:" + RESET, video_temp)
 
         out_path = filename + format
         have_audio = os.path.exists(audio_temp) and os.path.getsize(audio_temp) > 44
@@ -4224,7 +3744,6 @@ def session():
             audio_sec = (os.path.getsize(audio_temp) - 44) / (SAMPLE_RATE * CHANNELS * 2)
         else:
             audio_sec = 0.0
-        print(f"audio: {audio_sec:.2f}s  video: {encoded_frames/fps_output:.2f}s")
         
         save_succeeded = False
         staging_path = None
@@ -4256,7 +3775,6 @@ def session():
             )
 
             if compress_cmd:
-                print(RED + "Compressing (this may take a while)..." + RESET)
 
                 try:
                     in_mb = os.path.getsize(video_temp) / (1024 * 1024)
@@ -4297,17 +3815,11 @@ def session():
 
                     if in_mb is not None and in_mb > 0:
                         pct = (1 - out_mb / in_mb) * 100
-                        print(
-                            RED + f"Compression finished: {out_mb:.1f} MB "
-                            f"({pct:.0f}% smaller)" + RESET
-                        )
                     else:
-                        print(
-                            RED + f"Compression finished: {out_mb:.1f} MB" + RESET
-                        )
+                        pass
 
                 except OSError:
-                    print(RED + "Compression finished" + RESET)
+                    pass
 
             elif have_audio:
                 if format == ".webm":
@@ -4378,7 +3890,6 @@ def session():
             staging_path = None
 
             save_succeeded = True
-            print(f"Final recording saved: {out_path}", flush=True)
 
             ui_post(lambda: (
                 window.title("Screen Recorder"),
@@ -4395,10 +3906,7 @@ def session():
                     pass
 
                 except OSError as cleanup_error:
-                    print(
-                        RED + f"Could not remove incomplete output "
-                        f"{staging_path}: {cleanup_error}" + RESET
-                    )
+                    pass
 
                 # Unregister it only if it is actually gone.
                 if not os.path.exists(staging_path):
@@ -4410,7 +3918,6 @@ def session():
                 set_status("Save failed", "#ff7777")
             ))
 
-            print(RED + f"Save failed: {e}" + RESET)
 
             ui_post(lambda err=e: messagebox.showerror(
                 "Save failed",
@@ -4474,7 +3981,6 @@ def session():
 
     # --- NEW: UNIVERSAL EXCEPTION HANDLER ---
     except Exception as e:
-        print(RED + f"Unexpected error in session: {e}" + RESET)
         traceback.print_exc()
 
         ui_post(lambda: set_status("Save failed", "#ff7777"))
@@ -4489,7 +3995,6 @@ def session():
             )
         except Exception as cleanup_error:
             cleanup_complete = False
-            print(RED + f"Emergency cleanup failed: {cleanup_error}" + RESET)
 
         if not cleanup_complete:
             # Do not allow another recording with potentially active workers.
@@ -4505,7 +4010,6 @@ def session():
                 if tmpdir in _tempdirs:
                     _tempdirs.remove(tmpdir)
 
-            print(RED + "Emergency cleanup incomplete. Restart required." + RESET)
 
             ui_post(lambda err=e, path=preserved_path: messagebox.showerror(
                 "Cleanup incomplete",
@@ -4532,9 +4036,8 @@ def session():
         if power_request_active:
             try:
                 _set_recording_power_state(False)
-                print("Windows power protection released.")
             except Exception as e:
-                print(RED + f"Could not restore Windows power behavior: {e}" + RESET)
+                pass
 
         recording = False
         ui_post(_ui_sync_after_session)
@@ -4546,8 +4049,6 @@ _native_microphone_signature = _get_native_microphone_signature()
 # Tkinter user interface
 # --------------------------------------------------------------------------
 import tkinter
-print("-> tkinter", flush=True)
-print("ALL IMPORTS OK", flush=True)
 from tkinter import messagebox, filedialog
 
 # A restrained dark palette with clear contrast and consistent spacing.
@@ -4613,7 +4114,7 @@ def _apply_windows_dark_titlebar():
             if result == 0:
                 break
     except Exception as e:
-        print(f"Dark title-bar styling unavailable: {e}", flush=True)
+        pass
 
 
 _apply_windows_dark_titlebar()
@@ -4646,7 +4147,7 @@ def _pump_ui_queue():
         try:
             fn()
         except Exception as e:
-            print(RED + f"UI callback error: {e}" + RESET)
+            pass
     try:
         window.after(50, _pump_ui_queue)
     except tkinter.TclError:
@@ -4659,10 +4160,6 @@ def _pump_ui_queue():
 # stderr (invisible if launched via pythonw).
 def _thread_crash(args):
     """Report uncaught worker-thread exceptions in the console and GUI."""
-    try:
-        print(RED + f"{args.thread.name} crashed: {args.exc_value}" + RESET)
-    except Exception:
-        pass
     try:
         ui_post(lambda: messagebox.showerror(
             "Background thread crashed",
@@ -4976,7 +4473,6 @@ def stop_recording(close_when_done=False, auto_save=False):
         if not was_already_paused:
             toggle_pause()
 
-        print("[Stop] Could not confirm that capture paused.")
         return False
 
     # Do not finish a recording before its first video frame exists.
@@ -5228,7 +4724,6 @@ def toggle_pause():
                bg=BUTTON_BG, activebackground=PANEL_ALT, activeforeground=FG,
                relief="flat")
             set_status("Recording", ACCENT)
-            print("resumed")
         else:
             pause_mark = time.perf_counter()
             pause_event.set()
@@ -5236,7 +4731,6 @@ def toggle_pause():
                bg=BUTTON_BG, activebackground=PANEL_ALT, activeforeground=FG,
                relief="flat")
             set_status("Paused", AMBER)
-            print("paused")
 
 
 make_tool_button(
@@ -5487,10 +4981,6 @@ def _refresh_monitor_dropdown(monitor_entries=None):
         try:
             monitor_entries = _list_monitors()
         except Exception as e:
-            print(
-                f"Monitor dropdown refresh failed: {e}",
-                flush=True
-            )
             return
 
     _monitor_entries = list(monitor_entries)
@@ -5507,11 +4997,6 @@ def _refresh_monitor_dropdown(monitor_entries=None):
         old_index = selected_monitor_idx
         selected_monitor_idx = connected_indices[0]
 
-        print(
-            f"Selected monitor {old_index} is unavailable. "
-            f"Selected monitor {selected_monitor_idx} instead.",
-            flush=True
-        )
 
     MONITOR_LABELS = [
         f"Monitor {i} ({m['width']}x{m['height']})"
@@ -5554,10 +5039,6 @@ def _poll_monitor_changes():
 
     except Exception as e:
         if now - _monitor_poll_last_error >= 5.0:
-            print(
-                f"Monitor polling failed: {e}",
-                flush=True
-            )
             _monitor_poll_last_error = now
 
     else:
@@ -5568,10 +5049,6 @@ def _poll_monitor_changes():
             and not recording
             and not recording_finishing
         ):
-            print(
-                "Monitor configuration changed. Refreshing dropdown.",
-                flush=True
-            )
 
             _refresh_dxcam_inventory()
 
@@ -5835,11 +5312,6 @@ def _poll_audio_device_changes():
                 # Update the enabled/disabled state.
                 on_audio_source_selected(audio_var.get())
 
-                print(
-                    "Microphone device list refreshed:",
-                    [label for _, label, _ in microphone_devices],
-                    flush=True
-                )
 
     try:
         window.after(3000, _poll_audio_device_changes)
