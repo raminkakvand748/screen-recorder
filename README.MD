@@ -63,7 +63,7 @@ folder, and run:
 
 ``` bash
 pip install -r requirements.txt
-python screen_recorder.py
+python main.py
 ```
 
 Place `ffmpeg.exe` in the project root, next to `screen_recorder.py`, or ensure `ffmpeg` is available on `PATH`.
